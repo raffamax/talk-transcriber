@@ -31,6 +31,8 @@ git clone https://github.com/machinezone/IXWebSocket.git "$HOME/ixwebsocket"
 
 ## Instalação
 
+No macOS, se você recebeu uma cópia completa deste projeto, pode dar duplo clique em **Talk Transcriber Installer.command**. Ele abre o Terminal e executa toda a instalação automaticamente.
+
 Para executar toda a instalação automaticamente no macOS, a partir da raiz do projeto:
 
 ```sh
