@@ -49,13 +49,16 @@ TALK_TRANSCRIBER_DEPS_DIR="$HOME/Developer" ./install-macos.sh
 
 O script pode ser executado novamente. Dependências e modelos que já existirem serão reutilizados.
 
-Entre na pasta do projeto e baixe o modelo local `small`:
+Para maior precisão, prefira o modelo `medium` (mais lento e com maior consumo de memória):
 
 ```sh
 cd /caminho/para/talk-transcriber
 mkdir -p models
-curl -L "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin" \
-  -o models/ggml-small.bin
+curl -L "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin" \
+  -o models/ggml-medium.bin
+
+# O start-server.sh escolhe o medium automaticamente quando ele existir.
+# O small continua sendo usado como fallback.
 ```
 
 Compile o servidor:

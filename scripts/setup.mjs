@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const vst = join(root, "build-universal/plugin/TalkCapture_artefacts/VST3/Talk Capture.vst3");
-const model = join(root, "models/ggml-small.bin");
+const mediumModel = join(root, "models/ggml-medium.bin");
+const smallModel = join(root, "models/ggml-small.bin");
+const model = (await exists(mediumModel)) ? mediumModel : smallModel;
 const destination = join(homedir(), "Library/Audio/Plug-Ins/VST3/Talk Capture.vst3");
 const vstOnly = process.argv.includes("--vst-only");
 

@@ -40,6 +40,23 @@ std::string channelIdentifier(const talk_transcriber::protocol::AudioPacketHeade
     }
     return id;
 }
+
+std::vector<float> resampleTo16k(const std::vector<float>& input, int sourceRate) {
+    if (sourceRate <= 0 || input.empty()) return {};
+    if (sourceRate == 16000) return input;
+    const auto outputSize = static_cast<std::size_t>(
+        std::max(1.0, std::round(input.size() * 16000.0 / sourceRate)));
+    std::vector<float> output(outputSize);
+    const double scale = static_cast<double>(sourceRate) / 16000.0;
+    for (std::size_t i = 0; i < output.size(); ++i) {
+        const double position = i * scale;
+        const auto left = std::min(static_cast<std::size_t>(position), input.size() - 1);
+        const auto right = std::min(left + 1, input.size() - 1);
+        const float fraction = static_cast<float>(position - left);
+        output[i] = input[left] + (input[right] - input[left]) * fraction;
+    }
+    return output;
+}
 }
 
 int main(int argc, char** argv) {
@@ -119,12 +136,7 @@ int main(int argc, char** argv) {
 
         const int sourceRate = static_cast<int>(header.sampleRate);
         if (sourceRate <= 0) return;
-        std::vector<float> audio;
-        audio.reserve(static_cast<std::size_t>(segment.size()) * 16000 / sourceRate + 1);
-        for (std::size_t i = 0; i < segment.size(); ++i) {
-            const auto source = static_cast<std::size_t>((static_cast<double>(i) * sourceRate) / 16000);
-            if (source < segment.size()) audio.push_back(segment[source]);
-        }
+        auto audio = resampleTo16k(segment, sourceRate);
         const auto inferenceStart = Clock::now();
         auto text = whisper.transcribe(audio);
         const auto latencyMs = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - inferenceStart).count());

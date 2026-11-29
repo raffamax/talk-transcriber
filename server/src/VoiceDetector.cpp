@@ -8,8 +8,16 @@ VoiceDetector::VoiceDetector(Config config) : config_(config) { preRoll_.reserve
 std::vector<float> VoiceDetector::process(const float* samples, std::size_t count) {
     if (!samples || count == 0) return {};
     float peak = 0.0f;
-    for (std::size_t i = 0; i < count; ++i) peak = std::max(peak, std::abs(samples[i]));
-    const bool voiced = peak >= config_.threshold;
+    double energy = 0.0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto amplitude = std::abs(samples[i]);
+        peak = std::max(peak, amplitude);
+        energy += static_cast<double>(samples[i]) * samples[i];
+    }
+    // RMS is much less sensitive to isolated clicks than peak level, while
+    // retaining peak as a safety net for short consonants/transients.
+    const float rms = static_cast<float>(std::sqrt(energy / count));
+    const bool voiced = rms >= config_.threshold || peak >= config_.threshold * 3.0f;
     if (!inSpeech_) {
         if (preRoll_.size() + count > config_.preRollSamples) preRoll_.erase(preRoll_.begin(), preRoll_.begin() + std::min(preRoll_.size(), count));
         preRoll_.insert(preRoll_.end(), samples, samples + count);
