@@ -7,6 +7,7 @@
     "setup": "node scripts/setup.mjs",
     "server": "sh scripts/start-server.sh",
     "web": "sh scripts/start-dashboard.sh",
+    "all": "sh scripts/start-all.sh",
     "install:vst": "node scripts/setup.mjs --vst-only",
     "install-vst": "node scripts/setup.mjs --vst-only",
     "start": "node scripts/start.mjs"

@@ -100,6 +100,18 @@ npm run install-vst
 
 ## Execução local
 
+Depois que o projeto estiver instalado neste computador, a forma mais simples de iniciar tudo no macOS é dar duplo clique em **Talk Transcriber.command**. Uma janela do Terminal será aberta, o servidor e o dashboard serão iniciados e o navegador abrirá automaticamente.
+
+Para encerrar, volte à janela do Terminal e pressione `Ctrl+C`.
+
+Também é possível iniciar os dois serviços pelo terminal:
+
+```sh
+./start all
+# ou
+npm run all
+```
+
 Abra um terminal e inicie o servidor:
 
 ```sh
