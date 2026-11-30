@@ -1,46 +1,76 @@
 #!/bin/bash
-set -u
+set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
-cd "$PROJECT_DIR"
+SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+PAYLOAD="$SOURCE_DIR/Instalacao"
+DATA_DIR="$HOME/Library/Application Support/Talk Transcriber"
+APP_DESTINATION="/Applications/Talk Transcriber.app"
+LOCK_DIR=""
 
-echo "========================================"
-echo " Talk Transcriber - Instalador"
-echo "========================================"
-echo
-echo "Este processo instala dependências, baixa o modelo Whisper,"
-echo "compila o servidor e o plugin VST3 e instala o plugin no macOS."
-echo
+finish() {
+  local status=$?
+  if [[ -n "$LOCK_DIR" ]]; then
+    rmdir "$LOCK_DIR"
+  fi
+  if [[ "$status" -ne 0 ]]; then
+    printf '\nA instalação foi interrompida (código %s). Veja a mensagem acima.\n' "$status" >&2
+  fi
+  if [[ -t 0 ]]; then
+    read -r -p "Pressione Enter para fechar..." _ || true
+  fi
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-if [ "$(uname -s)" != "Darwin" ]; then
-  echo "Erro: este instalador funciona somente no macOS."
-  read -r -p "Pressione Enter para fechar..." _
-  exit 1
-fi
+printf '\nTalk Transcriber — Instalador\n'
+[[ "$(uname -s)" == Darwin ]] || { echo "Este instalador requer macOS." >&2; exit 1; }
 
-if ! command -v bash >/dev/null 2>&1; then
-  echo "Erro: bash não foi encontrado."
-  read -r -p "Pressione Enter para fechar..." _
-  exit 1
-fi
-
-chmod +x "$PROJECT_DIR/install-macos.sh"
-
-if "$PROJECT_DIR/install-macos.sh"; then
-  echo
-  echo "========================================"
-  echo " Instalação concluída com sucesso!"
-  echo "========================================"
-  echo
-  echo "Agora você pode abrir Talk Transcriber.command"
-  echo "para iniciar o servidor e o dashboard."
-  read -r -p "Pressione Enter para fechar..." _
+if [[ -f "$SOURCE_DIR/install-macos.sh" ]]; then
+  /bin/bash "$SOURCE_DIR/install-macos.sh"
+  printf '\nAbra Talk Transcriber.command nesta pasta para iniciar.\n'
   exit 0
-else
-  STATUS=$?
-  echo
-  echo "A instalação falhou (código $STATUS)."
-  echo "Corrija o problema indicado acima e execute este instalador novamente."
-  read -r -p "Pressione Enter para fechar..." _
-  exit "$STATUS"
+fi
+
+APP_SOURCE="$PAYLOAD/Talk Transcriber.app"
+PROJECT_DIR="$DATA_DIR/projeto"
+[[ -f "$PAYLOAD/projeto/install-macos.sh" && -d "$APP_SOURCE" ]] || {
+  echo "Abra o instalador diretamente do DMG montado." >&2
+  exit 1
+}
+/usr/bin/codesign --verify --strict "$APP_SOURCE"
+
+mkdir -p "$PROJECT_DIR"
+if ! mkdir "$DATA_DIR/.install.lock"; then
+  echo "Já existe uma instalação em andamento para este usuário." >&2
+  exit 1
+fi
+LOCK_DIR="$DATA_DIR/.install.lock"
+/usr/bin/ditto "$PAYLOAD/projeto" "$PROJECT_DIR"
+/bin/bash "$PROJECT_DIR/install-macos.sh"
+touch "$PROJECT_DIR/.installed"
+
+printf '\n==> Instalando Talk Transcriber.app em /Applications\n'
+admin=()
+if [[ ! -w /Applications ]]; then
+  admin=(/usr/bin/sudo)
+fi
+APP_STAGE="$("${admin[@]}" /usr/bin/mktemp -d /Applications/.talk-transcriber.XXXXXX)"
+"${admin[@]}" /usr/bin/ditto "$APP_SOURCE" "$APP_STAGE/Talk Transcriber.app"
+BACKUP=""
+if [[ -e "$APP_DESTINATION" || -L "$APP_DESTINATION" ]]; then
+  BACKUP_DIR="$(mktemp -d "$DATA_DIR/backup.XXXXXX")"
+  BACKUP="$BACKUP_DIR/Talk Transcriber.app"
+  "${admin[@]}" /bin/mv "$APP_DESTINATION" "$BACKUP"
+fi
+if ! "${admin[@]}" /bin/mv "$APP_STAGE/Talk Transcriber.app" "$APP_DESTINATION"; then
+  if [[ -n "$BACKUP" ]]; then
+    "${admin[@]}" /bin/mv "$BACKUP" "$APP_DESTINATION"
+  fi
+  exit 1
+fi
+"${admin[@]}" /bin/rmdir "$APP_STAGE"
+printf '\nInstalação concluída. Abra Talk Transcriber na pasta Aplicativos.\n'
+if [[ -n "$BACKUP" ]]; then
+  printf 'Versão anterior preservada em %s\n' "$BACKUP"
 fi

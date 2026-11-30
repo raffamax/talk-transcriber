@@ -13,7 +13,7 @@ O processamento é local. O áudio não precisa ser enviado para um serviço ext
 ## Requisitos
 
 - macOS Intel ou Apple Silicon
-- Node.js 20 ou superior
+- Node.js 22
 - CMake 3.22 ou superior
 - Xcode Command Line Tools
 - REAPER
@@ -39,7 +39,11 @@ Para executar toda a instalação automaticamente no macOS, a partir da raiz do 
 ./install-macos.sh
 ```
 
-O script instala as ferramentas necessárias via Homebrew, baixa as dependências externas e o modelo, instala os pacotes Node.js, compila o servidor e o VST3 universal e instala o plugin no diretório de plugins do usuário.
+O script verifica o Xcode Command Line Tools, instala o CMake via Homebrew se
+necessário e instala globalmente o Node.js 22 pelo pacote oficial da Node.js.
+Depois baixa as dependências externas e o modelo Whisper, compila o servidor,
+compila o VST3 universal e instala as dependências do dashboard. O `postinstall`
+do npm copia o plugin para a pasta de plugins do usuário.
 
 O Homebrew, o Xcode Command Line Tools e o download do modelo podem solicitar autorização ou interação do macOS.
 
@@ -50,6 +54,26 @@ TALK_TRANSCRIBER_DEPS_DIR="$HOME/Developer" ./install-macos.sh
 ```
 
 O script pode ser executado novamente. Dependências e modelos que já existirem serão reutilizados.
+
+O Node.js 22 e o npm ficam disponíveis em `/usr/local/bin`. A instalação global
+pode pedir a senha de administrador. Se o macOS solicitar a instalação do Xcode
+Command Line Tools, conclua essa etapa e abra o instalador novamente.
+
+Para criar um instalador `.dmg` no macOS:
+
+```sh
+./build-dmg.sh
+```
+
+Abra `dist/Talk Transcriber Installer.dmg` e dê duplo clique em
+`Talk Transcriber Installer.command` no volume montado. A instalação usa a
+internet para baixar as dependências, o Node.js 22 (se necessário) e o modelo.
+O Terminal mostra cada etapa e a saída dos dois builds do CMake.
+
+Depois dos builds, o instalador coloca `Talk Transcriber.app` em
+`/Applications`. O projeto e o modelo ficam em
+`~/Library/Application Support/Talk Transcriber/projeto` para a conta que fez
+a instalação. Você pode ejetar o DMG ao concluir.
 
 Para maior precisão, prefira o modelo `medium` (mais lento e com maior consumo de memória):
 
@@ -67,25 +91,27 @@ Compile o servidor:
 
 ```sh
 cmake -S . -B build-runtime \
+  -DCMAKE_BUILD_TYPE=Release \
   -DWHISPER_DIR="$HOME/whisper.cpp" \
   -DIXWEBSOCKET_DIR="$HOME/ixwebsocket" \
   -DTALK_TRANSCRIBER_BUILD_PLUGIN=OFF \
   -DTALK_TRANSCRIBER_BUILD_TESTS=OFF
 
-cmake --build build-runtime --target talk-transcriber-server -j2
+cmake --build build-runtime --target talk-transcriber-server --parallel 2 --verbose
 ```
 
 Compile o VST3 universal para Intel e Apple Silicon:
 
 ```sh
 cmake -S . -B build-universal \
+  -DCMAKE_BUILD_TYPE=Release \
   -DJUCE_DIR="$HOME/JUCE" \
   -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
   -DTALK_TRANSCRIBER_BUILD_PLUGIN=ON \
   -DTALK_TRANSCRIBER_BUILD_SERVER=OFF \
   -DTALK_TRANSCRIBER_BUILD_TESTS=OFF
 
-cmake --build build-universal --target TalkCapture_VST3 -j2
+cmake --build build-universal --target TalkCapture_VST3 --parallel 2 --verbose
 ```
 
 Instale as dependências do dashboard e copie o VST3 para a pasta de plugins do usuário:
@@ -102,7 +128,10 @@ npm run install-vst
 
 ## Execução local
 
-Depois que o projeto estiver instalado neste computador, a forma mais simples de iniciar tudo no macOS é dar duplo clique em **Talk Transcriber.command**. Uma janela do Terminal será aberta, o servidor e o dashboard serão iniciados e o navegador abrirá automaticamente.
+Depois de instalar pelo DMG, abra **Talk Transcriber** na pasta Aplicativos.
+Se instalou a partir do código-fonte, abra **Talk Transcriber.command** na raiz
+do projeto. O Terminal mostra a saída do servidor e do dashboard, e o navegador
+abre automaticamente quando o dashboard está pronto.
 
 Para encerrar, volte à janela do Terminal e pressione `Ctrl+C`.
 

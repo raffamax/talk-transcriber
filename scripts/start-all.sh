@@ -11,7 +11,7 @@ if [ ! -x "$PROJECT_DIR/build-runtime/server/talk-transcriber-server" ]; then
   exit 1
 fi
 
-if [ ! -d "$PROJECT_DIR/web/node_modules" ]; then
+if [ ! -x "$PROJECT_DIR/node_modules/.bin/next" ] && [ ! -x "$PROJECT_DIR/web/node_modules/.bin/next" ]; then
   echo "Erro: dependências do dashboard não instaladas." >&2
   echo "Execute npm install neste computador antes de usar o launcher." >&2
   exit 1
@@ -23,7 +23,9 @@ cleanup() {
   [ -n "${SERVER_PID:-}" ] && kill "$SERVER_PID" 2>/dev/null || true
   wait 2>/dev/null || true
 }
-trap cleanup INT TERM EXIT
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "Iniciando servidor..."
 "$SERVER" &
@@ -35,4 +37,11 @@ WEB_PID=$!
 
 echo "Talk Transcriber ativo. O dashboard será aberto em http://localhost:3000."
 echo "Pressione Ctrl+C para encerrar servidor e dashboard."
-wait "$SERVER_PID" "$WEB_PID"
+while kill -0 "$SERVER_PID" 2>/dev/null && kill -0 "$WEB_PID" 2>/dev/null; do
+  sleep 1
+done
+if kill -0 "$SERVER_PID" 2>/dev/null; then
+  wait "$WEB_PID"
+else
+  wait "$SERVER_PID"
+fi

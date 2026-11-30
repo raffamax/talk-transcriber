@@ -5,7 +5,10 @@ import { homedir, platform } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const vst = join(root, "build-universal/plugin/TalkCapture_artefacts/VST3/Talk Capture.vst3");
+const vstArtifacts = join(root, "build-universal/plugin/TalkCapture_artefacts");
+const releaseVst = join(vstArtifacts, "Release/VST3/Talk Capture.vst3");
+const legacyVst = join(vstArtifacts, "VST3/Talk Capture.vst3");
+const vst = (await exists(releaseVst)) ? releaseVst : legacyVst;
 const mediumModel = join(root, "models/ggml-medium.bin");
 const smallModel = join(root, "models/ggml-small.bin");
 const model = (await exists(mediumModel)) ? mediumModel : smallModel;
@@ -17,7 +20,7 @@ async function exists(path) { try { await access(path, constants.F_OK); return t
 if (platform() !== "darwin") console.warn("Aviso: a instalação automática do VST3 foi preparada para macOS.");
 if (!vstOnly && !(await exists(model))) console.warn(`Modelo não encontrado: ${model}`);
 if (!(await exists(vst))) {
-  console.error(`VST3 não encontrado: ${vst}`);
+  console.error(`VST3 não encontrado em ${releaseVst} ou em ${legacyVst}`);
   console.error("Compile primeiro com: cmake --build build-universal --target TalkCapture_VST3");
   process.exit(1);
 }

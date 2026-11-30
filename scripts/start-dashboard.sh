@@ -3,8 +3,15 @@ set -eu
 
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$PROJECT_DIR/web"
-export PATH="${HOME}/.nvm/versions/node/v24.22.0/bin:$PATH"
-npm run dev -- -H 0.0.0.0 &
+if [ -f "$PROJECT_DIR/.installed" ]; then
+  export PATH="/usr/local/bin:$PATH"
+fi
+if [ -x "$PROJECT_DIR/node_modules/.bin/next" ]; then
+  NEXT="$PROJECT_DIR/node_modules/.bin/next"
+else
+  NEXT="$PROJECT_DIR/web/node_modules/.bin/next"
+fi
+node "$NEXT" dev -H 0.0.0.0 &
 WEB_PID=$!
 stop_web() {
   trap - INT TERM EXIT
@@ -16,6 +23,7 @@ trap stop_web INT TERM
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
 
 for attempt in $(seq 1 60); do
+  kill -0 "$WEB_PID" 2>/dev/null || break
   if curl -fsS "http://localhost:3000" >/dev/null 2>&1; then
     if command -v open >/dev/null 2>&1; then
       open "http://localhost:3000" >/dev/null 2>&1 || true
