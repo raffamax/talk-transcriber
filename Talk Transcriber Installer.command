@@ -71,6 +71,13 @@ if ! "${admin[@]}" /bin/mv "$APP_STAGE/Talk Transcriber.app" "$APP_DESTINATION";
 fi
 "${admin[@]}" /bin/rmdir "$APP_STAGE"
 printf '\nInstalação concluída. Abra Talk Transcriber na pasta Aplicativos.\n'
+[[ -d "$APP_DESTINATION" ]] || {
+  echo "Erro: Talk Transcriber.app não foi encontrado em /Applications após a instalação." >&2
+  exit 1
+}
+if [[ -t 0 ]]; then
+  open -R "$APP_DESTINATION" >/dev/null 2>&1 || true
+fi
 if [[ -n "$BACKUP" ]]; then
   printf 'Versão anterior preservada em %s\n' "$BACKUP"
 fi

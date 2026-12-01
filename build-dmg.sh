@@ -27,6 +27,10 @@ cp web/{next-env.d.ts,next.config.ts,package.json,package-lock.json,tsconfig.jso
 cp -R web/src "$PAYLOAD/projeto/web/"
 chmod +x "$VOLUME/Talk Transcriber Installer.command"
 
+# O instalador é o único comando que deve ser aberto diretamente no DMG.
+# O launcher fica dentro do payload e só é usado depois da instalação.
+printf '%s\n' 'Abra “Talk Transcriber Installer.command” para instalar.' > "$VOLUME/LEIA-ME.txt"
+
 cp packaging/macos/Info.plist "$APP/Contents/"
 xcrun clang -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -fobjc-arc \
   -framework AppKit packaging/macos/Launcher.m -o "$APP/Contents/MacOS/TalkTranscriber"

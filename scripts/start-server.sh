@@ -4,8 +4,8 @@ set -eu
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ "$#" -gt 0 ]; then
   MODEL_PATH=$1
-elif [ -f "$PROJECT_DIR/models/ggml-medium.bin" ]; then
-  MODEL_PATH="$PROJECT_DIR/models/ggml-medium.bin"
+elif [ -f "$PROJECT_DIR/models/ggml-small.bin" ]; then
+  MODEL_PATH="$PROJECT_DIR/models/ggml-small.bin"
 else
   MODEL_PATH="$PROJECT_DIR/models/ggml-small.bin"
 fi

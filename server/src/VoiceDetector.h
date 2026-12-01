@@ -4,7 +4,8 @@
 
 class VoiceDetector {
 public:
-    struct Config { float threshold = 0.012f; std::size_t preRollSamples = 2400; std::size_t silenceSamples = 12000; };
+    // -45 dBFS ~= 0.005623 linear amplitude; 600 ms at 48 kHz = 28800 samples.
+    struct Config { float threshold = 0.00562341f; std::size_t preRollSamples = 2400; std::size_t silenceSamples = 28800; };
     VoiceDetector();
     explicit VoiceDetector(Config config);
     std::vector<float> process(const float* samples, std::size_t count);

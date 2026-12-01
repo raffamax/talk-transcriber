@@ -43,7 +43,7 @@ void TalkCaptureAudioProcessorEditor::timerCallback() {
     auto& processor = *static_cast<TalkCaptureAudioProcessor*>(getAudioProcessor());
     const auto peak = processor.inputPeak();
     const auto db = peak > 0.000001f ? juce::Decibels::gainToDecibels(peak) : -100.0f;
-    signalStatus_.setText("Input: " + juce::String(db, 1) + " dBFS" + (peak > 0.012f ? " · signal detected" : " · below VAD threshold"), juce::dontSendNotification);
+    signalStatus_.setText("Input: " + juce::String(db, 1) + " dBFS" + (peak > 0.00562341f ? " · signal detected" : " · below VAD threshold"), juce::dontSendNotification);
     packetStatus_.setText("UDP sent: " + juce::String(static_cast<juce::int64>(processor.packetsSent())) + " · attempts: " + juce::String(static_cast<juce::int64>(processor.packetsAttempted())) + " · dropped: " + juce::String(static_cast<juce::int64>(processor.packetsDropped())) + " · socket: " + (processor.socketReady() ? "ready" : "failed") + (processor.lastSocketError() ? " (errno " + juce::String(processor.lastSocketError()) + ")" : ""), juce::dontSendNotification);
 }
 

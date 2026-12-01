@@ -4,7 +4,6 @@ import {
   Button,
   Container,
   FormControl,
-  IconButton,
   InputLabel,
   MenuItem,
   Paper,
@@ -15,14 +14,18 @@ import {
 } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranscriptions } from "./useTranscriptions";
+import { useWebSpeech } from "./useWebSpeech";
 
 export default function Home() {
-  const { messages, status, clear } = useTranscriptions();
+  const { messages, status, clear, addLocal } = useTranscriptions();
+  const webSpeech = useWebSpeech(addLocal);
   const [channel, setChannel] = useState("all");
   const channels = useMemo(() => {
     const names = new Map<string, string>();
-    for (const message of messages) names.set(message.channelId, message.channelName ?? message.channelId);
-    for (const active of status.activeChannels) names.set(active.id, active.name);
+    for (const message of messages)
+      names.set(message.channelId, message.channelName ?? message.channelId);
+    for (const active of status.activeChannels)
+      names.set(active.id, active.name);
     return names;
   }, [messages, status.activeChannels]);
   const selectedChannel = channels.has(channel) ? channel : "all";
@@ -102,6 +105,15 @@ export default function Home() {
               alignItems="center"
               sx={{ width: { xs: "100%", sm: "auto" } }}
             >
+              {/* <Button
+                variant={webSpeech.listening ? "contained" : "outlined"}
+                color={webSpeech.listening ? "error" : "primary"}
+                disabled={!webSpeech.supported}
+                onClick={webSpeech.listening ? webSpeech.stop : webSpeech.start}
+                sx={{ textTransform: "none" }}
+              >
+                {webSpeech.listening ? "Parar Web Speech" : "Testar Web Speech"}
+              </Button> */}
               <Tooltip title="Limpar conversa">
                 <Button
                   variant="outlined"
@@ -118,6 +130,26 @@ export default function Home() {
             </Stack>
           </Stack>
         </Paper>
+        {webSpeech.supported &&
+          (webSpeech.listening || webSpeech.interim || webSpeech.error) && (
+            <Paper sx={{ px: 2, py: 1.25, borderRadius: 2 }}>
+              <Typography
+                variant="caption"
+                color={webSpeech.error ? "error" : "text.secondary"}
+              >
+                {webSpeech.error
+                  ? `Web Speech: ${webSpeech.error}`
+                  : webSpeech.listening
+                    ? "Web Speech ouvindo…"
+                    : ""}
+              </Typography>
+              {webSpeech.interim && (
+                <Typography color="text.secondary">
+                  {webSpeech.interim}
+                </Typography>
+              )}
+            </Paper>
+          )}
         <Paper
           ref={scrollRef}
           onScroll={() => {

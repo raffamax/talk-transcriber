@@ -77,7 +77,15 @@ export function useTranscriptions(url?: string) {
     };
   }, [endpoint, version]);
   const clear = useCallback(() => { setMessages([]); localStorage.removeItem(STORAGE_KEY); }, []);
+  const addLocal = useCallback((text: string) => {
+    const clean = displayText(text);
+    if (!clean) return;
+    setMessages(current => [...current, {
+      id: `web-speech:${Date.now()}:${Math.random()}`,
+      channelId: "web-speech", channelName: "Web Speech API", sequence: Date.now(), text: clean, receivedAt: Date.now(),
+    }].slice(-MAX_MESSAGES));
+  }, []);
   const reconnect = useCallback(() => setVersion(v => v + 1), []);
   const setVadConfig = useCallback((channelId: string, thresholdDb: number, releaseMs: number) => socketRef.current?.readyState === WebSocket.OPEN && socketRef.current.send(JSON.stringify({ version: 1, type: "vad.config", channelId, thresholdDb, releaseMs })), []);
-  return useMemo(() => ({ messages, status, clear, reconnect, setVadConfig }), [messages, status, clear, reconnect, setVadConfig]);
+  return useMemo(() => ({ messages, status, clear, addLocal, reconnect, setVadConfig }), [messages, status, clear, addLocal, reconnect, setVadConfig]);
 }
